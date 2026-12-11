@@ -74,6 +74,16 @@ least 3 answers.
 **Review schedule.** After a lesson reaches `Completed`, its next review falls 1, 3, 7, 14, then 30 days later. Each
 successful review (mastery stays ≥ 60) moves it one step up the ladder.
 
+## Guardian reports: `api/LearnChildren` (caller: Parent; own children only)
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `LearnChildren` | each child: student account state, academy hidden?, started?, XP, streak, lessons completed, last active |
+| GET | `LearnChildren/{studentId}/report` | last 7 local days (answers, correct, lessons), accuracy, active days, minutes today vs goal, subjects (coverage + mastery), lessons that need help (mastery < 60 after ≥ 2 answers), recent lessons, reviews due, tutor question **count**, tips |
+
+Delegates, school staff and student tokens are refused; another family's child → 403. Tutor conversations stay private to the
+student (count only). Web: parent portal → «تقرير الأكاديمية» (`/parent/academy-report`).
+
 ## Admin endpoints: `api/LearnAdmin` (caller: SuperAdmin; platform content team)
 
 | Method | Path | Purpose |
