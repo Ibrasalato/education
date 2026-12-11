@@ -27,6 +27,8 @@ All ids are GUIDs. Dates are ISO-8601 UTC.
 | `videoStatus` | `Queued`, `Scripting`, `ScriptReady`, `Rendering`, `Ready`, `Approved`, `Failed` |
 | `questionType` | `Mcq`, `TrueFalse`, `Numeric`, `Short` |
 | `progressStatus` | `NotStarted`, `InProgress`, `Completed`, `Mastered` |
+| `contentStatus` (track) | `Draft`, `Published`, `Archived` |
+| `questionSource` | `Human`, `Ai` |
 
 ## Student sign-in (same Classti login, classti.com)
 
@@ -76,11 +78,13 @@ successful review (mastery stays ≥ 60) moves it one step up the ladder.
 
 | Method | Path | Purpose |
 |---|---|---|
-| GET/POST | `tracks` | list (filters: country, gradeNumber, status) / create |
-| PUT/DELETE | `tracks/{id}` | update / soft delete |
+| GET/POST | `tracks` | list (filters: country, gradeNumber, status; every editable field) / create |
+| GET | `tracks/{id}` | track tree: units → lessons (drafts too) with question / video counts |
+| PUT | `tracks/{id}` · DELETE | update (replaces the whole track: send every field back) / soft delete |
+| PUT | `tracks/{id}/order` | `{ units: [{ id, lessonIds: [...] }] }`: the full order, lessons may move between units; renumbered 1..n |
 | POST | `tracks/{id}/outline` | bulk import `{ units: [{ title, objectives, lessons: [{ title, objectives, minutes }] }] }` |
 | POST | `tracks/{id}/units` · PUT/DELETE `units/{id}` | units |
-| POST | `units/{id}/lessons` · PUT/DELETE `lessons/{id}` | lessons |
+| POST | `units/{id}/lessons` · PUT/DELETE `lessons/{id}` | lessons (PUT `summary`: `null` keeps it, `""` clears it) |
 | GET | `lessons/{id}` | full lesson: questions with answers, videos with scripts |
 | POST | `lessons/{id}/generate` | `{ dialect, questionsCount }`: the AI writes the summary, practice questions and a **video script** |
 | PUT | `lessons/{id}/questions` | replace / approve questions |
