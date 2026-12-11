@@ -28,6 +28,26 @@ All ids are GUIDs. Dates are ISO-8601 UTC.
 | `questionType` | `Mcq`, `TrueFalse`, `Numeric`, `Short` |
 | `progressStatus` | `NotStarted`, `InProgress`, `Completed`, `Mastered` |
 
+## Student sign-in (same Classti login, classti.com)
+
+Students sign in on the main Classti login page (`classti.com/login`, button «دخول الطالب», or `/login?as=student`)
+with their 8-digit student code and password. No new credentials: these are the same student accounts the
+school / guardian already create for the student app.
+
+1. Landing → `POST api/StudentAuth/login {code, password}` → `{token, refreshToken, mustChangePassword}`.
+2. `mustChangePassword` → the landing asks for a new password → `POST api/StudentAuth/change-password` (student token).
+3. Landing → `POST api/Auth/handoff {client: "student"}` (student token) → one-time code (60 s, single use);
+   the landing revokes its own refresh token.
+4. Redirect → `<VITE_ACADEMY_URL or VITE_DASHBOARD_URL>/auth/callback#code=...&lang=...&role=student`.
+5. Web app → `POST api/Auth/handoff/redeem` → student session (same token + refresh client as the student app;
+   refreshed by `api/Auth/refresh`) → `/learn`.
+
+Security:
+- the hand-off code opens a student session only for an account with the `Student` role and an **active** student account;
+- student tokens are deny-by-default (`StudentScopeMiddleware`): `api/Learn` is marked `[StudentSelf("academy")]`, so the
+  guardian / school can hide the academy section like any other student section; `api/LearnAdmin` and
+  `api/LearnRender` stay closed to students.
+
 ## Student endpoints: `api/Learn` (callers: Student, Parent, Staff, Teacher)
 
 | Method | Path | Body / query | Returns |
