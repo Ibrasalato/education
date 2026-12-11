@@ -1,0 +1,34 @@
+{
+  "name": "classti-learn-video-pipeline",
+  "version": "0.1.0",
+  "description": "Classti AI Academy: lesson script JSON -> animated Arabic lesson video (MP4 + WebVTT)",
+  "scripts": {
+    "render": "tsx src/cli/render.ts",
+    "worker": "tsx src/cli/worker.ts",
+    "studio": "remotion studio remotion/index.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "tsx --test test/*.test.ts",
+    "stills": "tsx src/cli/stills.ts"
+  },
+  "author": "",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1189.0",
+    "@fontsource/readex-pro": "^5.3.1",
+    "@remotion/bundler": "^4.0.549",
+    "@remotion/cli": "^4.0.549",
+    "@remotion/renderer": "^4.0.549",
+    "katex": "^0.19.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "remotion": "^4.0.549"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^18.3.32",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  },
+  "private": true,
+  "type": "module"
+}

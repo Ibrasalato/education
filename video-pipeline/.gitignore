@@ -1,0 +1,5 @@
+node_modules/
+out/
+.render-tmp/
+.env
+*.log
