@@ -132,6 +132,9 @@ export const GraphScene: React.FC<SceneProps<G>> = ({ scene, timing, theme }) =>
                   textAnchor="middle"
                   fill={theme.muted}
                   fontFamily={theme.font}
+                  stroke="#fff"
+                  strokeWidth={6}
+                  paintOrder="stroke"
                 >
                   {fmt(v)}
                 </text>
@@ -147,6 +150,9 @@ export const GraphScene: React.FC<SceneProps<G>> = ({ scene, timing, theme }) =>
                   textAnchor="end"
                   fill={theme.muted}
                   fontFamily={theme.font}
+                  stroke="#fff"
+                  strokeWidth={6}
+                  paintOrder="stroke"
                 >
                   {fmt(v)}
                 </text>
