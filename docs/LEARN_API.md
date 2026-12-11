@@ -1,0 +1,109 @@
+# Classti Learn — API contract (v1)
+
+This contract is shared by the three parts of **أكاديمية كلاستي الذكية (Classti AI Academy)**:
+
+- **Backend:** `Ibrasalato/Classti-Api`, module `Learn`
+- **Student web:** `Ibrasalato/Classti-Front`
+- **Video pipeline:** `education/video-pipeline`
+
+The module is **platform-level** content (national curricula, Egypt and Saudi Arabia). It is not per school: rows carry
+no `SchoolBranchId`. Every endpoint returns the usual Classti envelope:
+
+```json
+{ "data": <T>, "isSuccess": true, "message": "SUCCESS", "validationErrors": null }
+```
+
+The middleware may wrap it again (`Ardalis.Result`). Clients read `data` the same way the rest of Classti-Front does.
+All ids are GUIDs. Dates are ISO-8601 UTC.
+
+## Enums (serialised as strings)
+
+| Enum | Values |
+|---|---|
+| `country` | `EG`, `SA` |
+| `stage` | `KG`, `Primary`, `Preparatory` (Egypt) / `Intermediate` (Saudi Arabia), `Secondary` |
+| `dialect` | `Egyptian`, `Saudi`, `Msa` (Modern Standard Arabic), `English` |
+| `lessonStatus` | `Draft`, `Generated`, `InReview`, `Published` |
+| `videoStatus` | `Queued`, `Scripting`, `ScriptReady`, `Rendering`, `Ready`, `Approved`, `Failed` |
+| `questionType` | `Mcq`, `TrueFalse`, `Numeric`, `Short` |
+| `progressStatus` | `NotStarted`, `InProgress`, `Completed`, `Mastered` |
+
+## Student endpoints: `api/Learn` (callers: Student, Parent, Staff, Teacher)
+
+| Method | Path | Body / query | Returns |
+|---|---|---|---|
+| GET | `me` | – | `LearnerHomeDto`: profile, streak, XP, today's minutes vs goal, `next` (recommended lesson), `reviewsDue` count, tracks in progress |
+| PUT | `me` | `{ country, stage, gradeNumber, dialect, dailyGoalMinutes }` | `LearnerProfileDto` |
+| GET | `tracks` | `?country=EG&gradeNumber=10&stage=Secondary` | `TrackCardDto[]`: id, subject, grade, term, unitsCount, lessonsCount, progressPercent, color, icon |
+| GET | `tracks/{trackId}` | – | `TrackDetailDto`: track plus `units[]` with `lessons[]` (id, number, title, minutes, hasVideo, status, mastery, progressStatus) |
+| GET | `lessons/{lessonId}` | `?dialect=` | `LessonDetailDto`: lesson, objectives, summary (markdown), `video` (url, posterUrl, captionsUrl, durationSeconds, dialect, or null), `questions[]` **without answers**, `progress`, `prev`/`next` lesson ids |
+| POST | `lessons/{lessonId}/progress` | `{ positionSeconds, watchedSeconds, durationSeconds }` | `LessonProgressDto` |
+| POST | `questions/{questionId}/answer` | `{ answer, usedHint }` | `AnswerResultDto`: `isCorrect`, `correctAnswer`, `explanation`, `feedback`, `xpEarned`, `progress` (updated mastery) |
+| GET | `questions/{questionId}/hint` | – | `{ hint }` |
+| GET | `review` | – | `ReviewDto`: `due[]` (spaced-repetition lessons), `weak[]` (mastery < 60) |
+| POST | `tutor` | `{ message, lessonId?, conversationId? }` | `TutorReplyDto`: `conversationId`, `reply` (markdown, may contain `$…$` math), `suggestions[]`, `remainingToday` |
+| GET | `tutor/conversations` | – | latest 20: `{ id, title, lessonId, updatedAt }[]` |
+| GET | `tutor/conversations/{id}` | – | `{ id, lessonId, messages: [{ role: "student"|"tutor", content, createdAt }] }` |
+
+**Mastery (0–100).** Video share counts 30% and practice counts 70%. Practice is weighted by question difficulty, and
+recent answers count more. Status: `Completed` = video ≥ 90% watched, or mastery ≥ 60. `Mastered` = mastery ≥ 85 with at
+least 3 answers.
+
+**Review schedule.** After a lesson reaches `Completed`, its next review falls 1, 3, 7, 14, then 30 days later. Each
+successful review (mastery stays ≥ 60) moves it one step up the ladder.
+
+## Admin endpoints: `api/LearnAdmin` (caller: SuperAdmin; platform content team)
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET/POST | `tracks` | list (filters: country, gradeNumber, status) / create |
+| PUT/DELETE | `tracks/{id}` | update / soft delete |
+| POST | `tracks/{id}/outline` | bulk import `{ units: [{ title, objectives, lessons: [{ title, objectives, minutes }] }] }` |
+| POST | `tracks/{id}/units` · PUT/DELETE `units/{id}` | units |
+| POST | `units/{id}/lessons` · PUT/DELETE `lessons/{id}` | lessons |
+| GET | `lessons/{id}` | full lesson: questions with answers, videos with scripts |
+| POST | `lessons/{id}/generate` | `{ dialect, questionsCount }`: the AI writes the summary, practice questions and a **video script** |
+| PUT | `lessons/{id}/questions` | replace / approve questions |
+| POST | `lessons/{id}/videos` | `{ dialect }`: queue a video (creates a script if missing) |
+| POST | `videos/{id}/approve` · `videos/{id}/reject` | human review gate |
+| POST | `lessons/{id}/publish` · `unpublish` | a lesson is visible to students only when `Published` |
+| GET | `review-queue` | lessons `Generated`/`InReview`, and videos `Ready` that wait for approval |
+| GET | `stats` | content coverage per country / grade / subject |
+
+## Render worker endpoints: `api/LearnRender` (header `X-Learn-Render-Secret`, no user token)
+
+| Method | Path | Purpose |
+|---|---|---|
+| POST | `claim` | returns the next `ScriptReady` video `{ videoId, lessonId, dialect, script }` and sets it to `Rendering` (or `data: null`) |
+| POST | `{videoId}/complete` | `{ videoUrl, posterUrl, captionsUrl, durationSeconds }` → `Ready` |
+| POST | `{videoId}/fail` | `{ error }` → `Failed` (the job is retried up to 3 times, then waits for an admin) |
+
+## Lesson video script (`LessonScript` JSON)
+
+The AI produces the script and the API stores it. The renderer turns it into an MP4 and WebVTT captions.
+
+```json
+{
+  "version": 1,
+  "lessonTitle": "حل معادلة الدرجة الثانية بالقانون العام",
+  "subject": "رياضيات", "grade": "الصف الأول الثانوي", "country": "EG",
+  "dialect": "Egyptian", "direction": "rtl",
+  "theme": { "primary": "#4F46E5", "accent": "#F59E0B" },
+  "scenes": [
+    { "type": "title",     "narration": "...", "title": "...", "subtitle": "..." },
+    { "type": "objectives","narration": "...", "items": ["...", "..."] },
+    { "type": "explain",   "narration": "...", "heading": "...", "bullets": ["..."], "highlight": "..." },
+    { "type": "steps",     "narration": "...", "heading": "...", "steps": [{ "math": "x^2 - 5x + 6 = 0", "note": "..." }] },
+    { "type": "example",   "narration": "...", "problem": "...", "steps": [{ "math": "...", "note": "..." }], "answer": "..." },
+    { "type": "graph",     "narration": "...", "heading": "...", "fn": "x^2 - 5*x + 6", "xRange": [-1, 6], "points": [[2,0],[3,0]] },
+    { "type": "quiz",      "narration": "...", "question": "...", "options": ["...", "..."], "correctIndex": 1, "explanation": "..." },
+    { "type": "summary",   "narration": "...", "items": ["..."] }
+  ]
+}
+```
+
+Rules:
+- `narration` is what the voice says, in the requested dialect. On-screen text is in clear, simple standard Arabic.
+- `math` uses a small TeX subset (`^`, `_`, `\frac{}{}`, `\sqrt{}`, `\pm`, `\times`, `\cdot`, Greek letters).
+- Each scene's duration comes from its narration audio, with a minimum of 4 s.
+- A video has 6–14 scenes and runs about 5–12 minutes.
