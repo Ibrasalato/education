@@ -105,6 +105,8 @@ A live class is a conversation, not a recorded video. The teacher explains one s
 
 `at` is the 0-based sentence of the speech during which the item appears. The board is verified with the reply: its text goes through the math, no-answer-leak and safety checks and the independent review, and every plotted point is recomputed from `fn`. At most 12 items, and unknown items are dropped. Hints, simpler explanations, answers to questions and the right-answer explanation may draw; the wrap-up does not. The step's own reviewed board (`board` in `LearnLiveDto`) is drawn first. Migration `ClasstiLearnLiveBoard` adds `LearnLiveTurns.BoardJson`.
 
+**Cost.** Every billed AI call of the live class (teaching reply, review, teacher voice, listening) is recorded in `LearnAiUsages` with the tokens the provider reported (Gemini `usageMetadata`: input, audio input, output, thinking) and its cost at `Learn:Pricing` (US dollars per million tokens; defaults are the Gemini list prices of December 2026: text model $1.50 in / $9.00 out, voice $0.50 text in / $9.00 audio out; **voice audio is $18.00 from 1 January 2027**, so update `TtsAudioPerMillion` then). A cached voice sentence costs nothing and is not recorded. Azure voice is priced by characters and seconds. Thinking: `Learn:LiveThinkingLevel` (empty = the model's default), `Learn:ReviewThinkingLevel` (`low`), `Learn:Speech:GeminiListenThinkingLevel` (`low`); a model that refuses a level is asked again without it. Migration `ClasstiLearnAiCost` adds `LearnAiUsages`.
+
 **Limits.** 8 classes a day, 90 AI calls per class (reply + review + retry), daily voice quotas (60 000 spoken characters, 30 minutes listened).
 
 **Child safety.** Voice recordings are never stored, only the text. Transcription masks profanity. The teacher stays on the lesson's curriculum, and the guardian can read every transcript.
@@ -143,7 +145,7 @@ student (count only). Web: parent portal → «تقرير الأكاديمية»
 | POST | `lessons/{id}/publish` · `unpublish` | a lesson is visible to students only when `Published` |
 | GET | `review-queue` | lessons `Generated`/`InReview`, and videos `Ready` that wait for approval |
 | GET | `stats` | content coverage per country / grade / subject |
-| GET | `ai-quality?days=7` | live-class AI replies: passed, repaired, blocked, the reasons (math, reveals the answer, safety, review), latency (avg, p95), live classes, students, minutes, AI calls, and the blocked replies waiting for review |
+| GET | `ai-quality?days=7` | live-class AI replies: passed, repaired, blocked, the reasons (math, reveals the answer, safety, review), latency (avg, p95), live classes, students, minutes, AI calls, the blocked replies waiting for review, and `cost`: total US dollars, `perLiveHourUsd`, `perStudentUsd`, tokens (input, output, thinking) and the split by kind (teaching, review, speak, listen) |
 | POST | `ai-quality/{id}/review` | `{ note }`: mark a blocked reply as reviewed |
 
 ## Render worker endpoints: `api/LearnRender` (header `X-Learn-Render-Secret`, no user token)
