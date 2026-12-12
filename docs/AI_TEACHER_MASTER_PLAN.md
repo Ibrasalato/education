@@ -91,6 +91,7 @@ Each phase ends with its tests run and the results written in the execution log 
 | 2026-12-12 | 4 | Verification gateway + `LearnAiAudits` + `GET/POST api/LearnAdmin/ai-quality` | API 1,569 ✅ (academy 131) |
 | 2026-12-12 | 4 | Gateway deployed to app.classti.com (deploy run succeeded; `ai-quality` answers 401 without a token) | live check ✅ |
 | 2026-12-12 | 5 | AI whiteboard: board operations in AI replies (`write_text`, `write_math`, `draw_shape`, `plot`, `highlight`, `clear`), verified with the reply (plots recomputed point by point); `LearnLiveTurns.BoardJson`. The web class draws them on an Excalidraw board sentence by sentence with the voice; the student draws on it and selects a part to ask "explain this part"; text view for screen readers. | API 1,580 ✅ (academy 142); layout checks ✅; Playwright desktop + phone ✅ |
+| 2026-12-12 | 5 | Whiteboard API merged to `main` and deployed to app.classti.com (run 48982438687 succeeded; the API is up, `ai-quality` answers 401 without a token). The web front is not deployed yet. | live check ✅ |
 
 ## 6. Known issues
 
