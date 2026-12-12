@@ -1,0 +1,99 @@
+# CLASSTI AI Teacher — Master Plan
+
+This plan turns «أكاديمية كلاستي الذكية» into **CLASSTI AI Teacher**: a live, personal class with an AI teacher that
+explains, asks, listens, corrects and follows up, inside the existing Classti platform (API, dashboard, parent app).
+
+It is written against the code as it is today. Status words mean:
+
+- **Done**: built, tested automatically, and running on app.classti.com.
+- **Partial**: some of it exists, and the gap is named.
+- **Not started**: nothing exists yet.
+
+Nothing is called done before its tests have run. The system will not be claimed to be 100% accurate in real use,
+even after every test passes.
+
+Architecture: [AI_TEACHER_ARCHITECTURE.md](AI_TEACHER_ARCHITECTURE.md). Endpoints: [LEARN_API.md](LEARN_API.md).
+
+## 1. What already exists (December 2026)
+
+| Area | What is there | Where |
+|---|---|---|
+| Curriculum | Track (country, stage, grade, term, subject) → unit → lesson, with objectives, a summary, a question bank (MCQ, true/false, numeric, short), and draft → review → publish. An outline import tool. Draft Egyptian and Saudi secondary outlines. | API `Features/Learn`, `LearnAdmin` |
+| Content review | AI drafts summaries, questions and video scripts. **Nothing reaches students before a SuperAdmin approves it.** | `LearnAdminRequests.cs` |
+| Live class | The teacher explains one board at a time, asks check questions (scene quizzes, plus approved bank questions every two steps), listens, gives a hint after a first wrong answer, then reveals and explains the mistake. The student can interrupt with a question, "repeat", "simpler" or "skip". The class ends with understood / to-review lists and updates mastery. | `LearnLive.cs`, `LearnLiveHandlers.cs`, web `LearnLiveClassPage.tsx` |
+| Voice | Teacher voice: Gemini TTS, or Azure when configured. Student voice: 16 kHz WAV transcribed by Gemini. Hands-free mode with voice activity detection, barge-in, an echo guard, and auto-continue after silence. Egyptian, Saudi, MSA and English. No audio is ever stored. | `LearnVoice*.cs`, web `liveVoice.ts` |
+| Verification gateway | Every AI reply is checked before the student hears or sees it: math recomputed, no answer leak, child safety, independent AI review. A failed reply is retried once, then blocked with an honest "I can't confirm" and kept for review. | `LearnVerification.cs` (this phase) |
+| Student memory | Mastery per lesson (video 30 % + practice 70 %, weighted by difficulty and recency), spaced repetition (1/3/7/14/30 days), XP and streaks, live-class history with understood / to-review. | `LearnCore.cs` |
+| Guardian | Parent portal and parent app: academy report per child, live classes with score, understood / to-review and the full transcript. Another family's child → 403. | `LearnChildren`, parent app `classti_academy` |
+| Student login | Same Classti login (student accounts). | `StudentAccounts` |
+| Whiteboard (Classti live classes) | Excalidraw board, real-time sync over LiveKit (pages, lock, presenters), PNG/PDF export, and a mobile board viewer through a WebView bridge. | web `e-learning/live-classes/whiteboard` |
+
+## 2. Gap analysis against the request
+
+| # | Requirement | Status | Gap / plan |
+|---|---|---|---|
+| 1 | Study the project, reuse, keep the identity | Done | This document and the architecture doc. |
+| 3 | Real-time voice | Partial | Today: turn-based (VAD → upload → transcribe → reply → TTS), 2–5 s per turn; barge-in and hands-free work. **Missing:** streaming duplex audio, < 1 s replies, reconnect with resume. Plan: phase 3. |
+| 4 | Virtual teacher (avatar) | Not started | Phase 9. Provider-independent: the engine emits visemes and gestures, and a renderer draws them. A voice-only mode already exists. |
+| 5 | Interactive whiteboard | Partial | The Classti board exists (Excalidraw + sync). The AI board is read-only today: text, math and graphs per step. **Missing:** AI board tool calls (write, draw, highlight, clear, table, graph) into Excalidraw; student drawing and photo answers. Phase 5. |
+| 6 | Curriculum engine | Partial | Hierarchy, objectives, bank, approval and import exist. **Missing:** academic year, education system, chapter / topic / skill / prerequisite levels; file uploads (PDF, Word, slides, images) with OCR and page references; a "source" record per fact. Phase 2. |
+| 7 | Pedagogical engine | Partial | Explain → check → hint → reveal → summary, mastery, spaced repetition. **Missing:** prior-knowledge review at the start, a diagnostic pre-check, worked practice ladders, an independent end-of-lesson assessment, and a mastery gate before the next lesson. Phase 8. |
+| 8 | Zero-error architecture | Partial | Layers 4 (deterministic math), 5 (no-reveal, safety), 6 (outcome stats), 7 (block + honest message), 8 (check before voice or board) and 9 (audit, review queue, regression tests) are built for live-class replies. **Missing:** RAG with page references (layers 1 and 2, needs phase 2 sources); physics units and geometry checkers; a golden dataset run. Phases 2, 4 and 10. |
+| 9 | Student memory | Partial | Mastery, attempts, live history. **Missing:** recurring-mistake patterns, skill map, "explanations that work" per student. Phase 8. |
+| 10 | Parent app: AI Teacher section | Partial | Reports and transcripts are there. **Missing:** start or resume a live class from the app for a chosen child, subject and lesson pickers, study schedule, subscription. Phase 6. |
+| 11 | Assessment | Partial | MCQ, true/false, numeric and short (AI-graded). **Missing:** fill-in, matching, essay rubric, handwritten (photo) and voice answers as graded types, and an independent test mode. Phase 8. |
+| 12 | Admin dashboard | Partial | Content management, review queue, stats, AI quality API (this phase). **Missing:** dashboard pages for AI quality, live sessions, cost, providers and audit. Phase 7. |
+| 13 | Provider-agnostic AI | Partial | `ILearnAiClient` (Gemini) and `ILearnSpeechService` (Gemini or Azure, chosen by config). **Missing:** an AI gateway with routing, failover, semantic cache and per-model cost; provider switch from the dashboard. Phase 4. |
+| 14 | Security and child protection | Partial | Role checks, family isolation (tested), no audio stored, masked profanity, transcripts visible to guardians. **Missing:** an explicit parental consent record, retention jobs (delete transcripts and audits after N days), "delete my child's data", prompt-injection tests. Phase 10. |
+| 15 | Scale | Not started | No load test yet. Phase 10: k6 scenarios for start, turn, speak and transcribe; Redis for caps and the TTS cache; queue for AI calls. |
+| 16 | Cost management | Partial | AI calls per class, daily caps per student, TTS cache. **Missing:** cost per minute, class, student and model; budgets and alerts. Phase 7. |
+| 17 | Testing | Partial | 1,569 API tests (131 for the academy), Flutter widget tests, Playwright for the live page. **Missing:** golden dataset, load, security and voice end-to-end. Phases 4 and 10. |
+
+## 3. Phases
+
+Each phase ends with its tests run and the results written in the execution log below. The pilot starts with
+**Mathematics, Egypt, 1st secondary, term 1**.
+
+| Phase | Deliverables | Acceptance |
+|---|---|---|
+| 1 Architecture and database | This plan, the architecture doc, `LearnAiAudits` | Migrations applied on app.classti.com ✅ |
+| 2 Curriculum and knowledge engine | Levels: system, year, chapter, topic, skill, prerequisite. Source documents (upload, OCR, page-referenced chunks). Review of extracted text before use. | Extracted chunk → reviewed → used with its page reference |
+| 3 Real-time voice | Streaming session over WebSocket (or a provider's realtime API, after checking it supports Arabic dialects): partial transcripts, early TTS start, reconnect with the same session | Median reply start < 1.5 s on 4G; barge-in < 300 ms; reconnect keeps the step |
+| 4 Verification engine | ✅ Gateway for live replies (this phase). Next: grounding on page-referenced sources, unit and geometry checkers, golden dataset runner, AI gateway (routing, failover) | Zero critical errors on the math golden set; blocked replies never shown |
+| 5 Interactive whiteboard | AI board tool calls → Excalidraw elements in sync with speech; student drawing, photo answers, "explain this part" | Board-sync tests; a drawn answer is graded |
+| 6 Parent app | AI Teacher tab: child → subject → lesson → live class (voice), resume, plan, reports | Flutter tests; family isolation tests |
+| 7 Admin dashboard | AI quality, live sessions, cost, providers, audit pages | Pages use the real API; role tests |
+| 8 Assessment and personal learning | New question types, independent tests, mastery gate, mistake patterns | Unit tests per type; gate test |
+| 9 Avatar | Visemes and gestures from TTS timing; 2D renderer first, provider adapter for 3D | Lip-sync offset < 100 ms |
+| 10 Security, testing, performance | Consent, retention, deletion, prompt-injection set, load tests | No critical findings; target load stable |
+| 11 Controlled pilot | One grade, real students, teachers reviewing every blocked reply | Educational review sign-off |
+| 12 Production | Deploy to production after backup and sign-off | Smoke tests |
+
+## 4. External dependencies (need the owner)
+
+| Need | Why | Status |
+|---|---|---|
+| Gemini API key (server) | Teaching, review, voice | Configured on app.classti.com |
+| Approved curriculum files (PDF books, teacher guides, model answers) for the pilot grade | Grounding (layers 1–2) | Needed |
+| Content reviewers (math teachers) | Approve extracted content, review blocked replies | Needed |
+| Realtime speech provider decision (Gemini Live, Azure, or another), checked for Egyptian and Saudi Arabic | Phase 3 | To evaluate |
+| Avatar provider (or the in-house 2D avatar) | Phase 9 | To decide |
+| OCR provider (Azure Document Intelligence, Google Document AI, or similar) for Arabic math books | Phase 2 | To decide |
+| Production deploy access (`SERVER_PASSWORD`, `PROD_APPSETTINGS_JSON`, a working runner) | Phase 12 | The production workflow needs a branch named `Development` and targets site40880: to confirm |
+| Legal review: PDPL (Saudi Arabia) and Egypt's Personal Data Protection Law 151/2020, parental consent text | Phase 10 | Needed |
+
+## 5. Execution log
+
+| Date | Phase | What was done | Tests |
+|---|---|---|---|
+| 2026-12-12 | 3 (base) | Live class engine, voice in and out, guardian transcripts, parent app section | API 1,547 ✅, Flutter ✅, Playwright ✅ |
+| 2026-12-12 | 1 | Deployed to app.classti.com. Start-up failed: the database came from another copy of the code (column `AppliedAt` already there). Fixed with guarded schema steps (`IdempotentSqlServerMigrationsSqlGenerator`); redeployed, API up. | API 1,548 ✅ |
+| 2026-12-12 | 4 | Verification gateway + `LearnAiAudits` + `GET/POST api/LearnAdmin/ai-quality` | API 1,569 ✅ (academy 131) |
+
+## 6. Known issues
+
+- The automatic API deploy on push to `main` fails: the `FTP_*` secrets are missing. The test-site deploy
+  (`deploy-test.yml`, runner `github`) is the one that works.
+- The self-hosted Windows runner `classti` is offline. The deploy, log and inspection workflows have a `runner: github` option.
+- The live class is turn-based. Its latency is the AI reply time plus the review time; the review roughly doubles
+  the AI cost per reply. `Learn:LiveIndependentReview` can be turned off, which leaves only the deterministic checks.
