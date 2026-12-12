@@ -95,6 +95,7 @@ Each phase ends with its tests run and the results written in the execution log 
 | 2026-12-12 | 13 (cost) | Cost tracking merged to `main` and deployed to app.classti.com (run 48985552915 succeeded; API up, `ai-quality` answers 401 without a token). | live check ✅ |
 | 2026-12-12 | 5 | Whiteboard API merged to `main` and deployed to app.classti.com (run 48982438687 succeeded; the API is up, `ai-quality` answers 401 without a token). The web front is not deployed yet. | live check ✅ |
 | 2026-12-12 | 13 (cost) | Content dashboard page «جودة وتكلفة المعلم الذكي» (`/learn/admin/quality`): cost per class hour and per student, total, split by voice/teaching/listening/review, verification gateway figures, blocked replies to review with a note. Front branch only (commit 13630d6f); the web front is not deployed. | tsc + eslint ✅, Playwright mock desktop/phone ar/en ✅ (no page errors, review removes the item) |
+| 2026-12-12 | 13 (cost) | Front branch merged to `main` (whiteboard + quality/cost page). Production web deploy run 48998857156 **stopped by its safety check before deleting anything**: the saved `FTP_SERVER`/`FTP_USERNAME` belong to an API site, not the dashboard (site70170). The web build ran out of Node memory on GitHub runners; fixed (6 GB heap) and the build check passes (run 48999629033). The e2e job fails because `ubuntu-latest` is now Ubuntu 26.04, which Playwright 1.56 does not support. **The web front is not deployed.** | deploy ❌ (blocked by guard), build ✅ |
 
 ## 6. Known issues
 
