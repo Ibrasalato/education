@@ -74,12 +74,37 @@ least 3 answers.
 **Review schedule.** After a lesson reaches `Completed`, its next review falls 1, 3, 7, 14, then 30 days later. Each
 successful review (mastery stays ≥ 60) moves it one step up the ladder.
 
+## Live class with the AI teacher: `api/Learn` (callers as above)
+
+A live class is a conversation, not a recorded video. The teacher explains one step at a time, stops to ask check questions, listens to the answer, gives a hint on the first wrong answer and the worked answer on the second, takes the student's questions in the middle of the class (interruption included), and closes with a summary of what was understood and what to review.
+
+| Method | Path | Body / query | Returns |
+|---|---|---|---|
+| POST | `lessons/{lessonId}/live` | `{ dialect?, restart? }` | `LearnLiveDto`: sessionId, status, step i of n, `board` (title, text, math, graph), `question` (stem, kind, options) or null, `turns[]`, `say` (what the teacher says now) |
+| GET | `live/{sessionId}` | – | `LearnLiveDto` (resume within 6 h) |
+| POST | `live/{sessionId}/turn` | `{ text, kind? }` (`answer`, `question`, or a command: continue / repeat / simpler / skip) | `LearnLiveDto`; free text is classified (continue, repeat, simpler, skip, answer, question) |
+| POST | `live/{sessionId}/end` | – | `LearnLiveDto` with summary, understood[], review[] |
+| GET | `voice/config` | – | `{ enabled, maxRecordSeconds, voice }`; when disabled the web page uses the browser's voice |
+| POST | `voice/speak` | `{ text, dialect }` | `audio/mpeg` (Azure neural voice, cached 12 h) |
+| POST | `voice/transcribe` | `?dialect=`, raw WAV body (PCM 16-bit mono 16 kHz, ≤ 30 s, ≤ 2 MB) | `{ text }` |
+
+**Plan.** The plan is built from the lesson script (scenes become steps, quiz scenes become checks), and approved bank questions are added after every 2 teaching steps (at most 4 checks). Each check answer is saved as a practice attempt, so it counts toward mastery. Finishing the class marks the video part as complete and grants XP.
+
+**Limits.** 8 classes a day, 40 AI calls per class, daily voice quotas (60 000 spoken characters, 30 minutes listened).
+
+**Child safety.** Voice recordings are never stored, only the text. Transcription masks profanity. The teacher stays on the lesson's curriculum, and the guardian can read every transcript.
+
+**Config.** `Learn:Speech:Key` and `Learn:Speech:Region` (Azure Speech). Voices: `ar-EG-SalmaNeural` (Egyptian), `ar-SA-ZariyahNeural` (Saudi), `en-US-JennyNeural`. Migration `ClasstiLearnLiveClass` adds `LearnLiveSessions` and `LearnLiveTurns`.
+
+Web: lesson page → «ادخل الحصة الحية» (`/learn/lessons/{id}/live`). Hands-free mode: the microphone stays open, speaking interrupts the teacher, and silence after an explanation moves the class on.
+
 ## Guardian reports: `api/LearnChildren` (caller: Parent; own children only)
 
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `LearnChildren` | each child: student account state, academy hidden?, started?, XP, streak, lessons completed, last active |
-| GET | `LearnChildren/{studentId}/report` | last 7 local days (answers, correct, lessons), accuracy, active days, minutes today vs goal, subjects (coverage + mastery), lessons that need help (mastery < 60 after ≥ 2 answers), recent lessons, reviews due, tutor question **count**, tips |
+| GET | `LearnChildren/{studentId}/live/{sessionId}` | the full transcript of one live class (teacher and child, text only) |
+| GET | `LearnChildren/{studentId}/report` | last 7 local days (answers, correct, lessons), accuracy, active days, minutes today vs goal, subjects (coverage + mastery), lessons that need help (mastery < 60 after ≥ 2 answers), recent lessons, reviews due, tutor question **count**, live classes (last 7 days: count, minutes, each with score, understood/review), tips |
 
 Delegates, school staff and student tokens are refused; another family's child → 403. Tutor conversations stay private to the
 student (count only). Web: parent portal → «تقرير الأكاديمية» (`/parent/academy-report`).
