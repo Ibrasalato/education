@@ -141,3 +141,15 @@ Rules:
 - `math` uses a small TeX subset (`^`, `_`, `\frac{}{}`, `\sqrt{}`, `\pm`, `\times`, `\cdot`, Greek letters).
 - Each scene's duration comes from its narration audio, with a minimum of 4 s.
 - A video has 6–14 scenes and runs about 5–12 minutes.
+
+## The academy in the Classti parent app (mobile)
+
+The parent app (GradeX_Parent_App_AI) shows «أكاديمية كلاستي الذكية» like a school:
+
+- **Parent home:** the home switch gets a «أكاديمية كلاستي» segment (short label «كلاستي الذكية» next to a school and an academy) whenever `GET api/LearnChildren` lists children.
+  - The segment shows the selected child's report (`GET api/LearnChildren/{studentId}/report`).
+  - A child with no student account, a paused account, the `academy` section hidden, or who hasn't started gets a card that leads to «حساب الطالب».
+- **Student mode:** the student home has an academy card. It calls `POST api/Auth/handoff {client:"student"}` and opens `<CLASSTI_ACADEMY_URL>/auth/callback#code=…&lang=…&role=student`.
+  - `CLASSTI_ACADEMY_URL` is a dart-define; it defaults to `https://app.classti.com`.
+  - The web callback redeems the code and lands on `/learn`.
+- **Hiding the academy:** the guardian can hide it like any other section (key `academy`).
