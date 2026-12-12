@@ -147,6 +147,16 @@ student (count only). Web: parent portal → «تقرير الأكاديمية»
 | GET | `stats` | content coverage per country / grade / subject |
 | GET | `ai-quality?days=7` | live-class AI replies: passed, repaired, blocked, the reasons (math, reveals the answer, safety, review), latency (avg, p95), live classes, students, minutes, AI calls, the blocked replies waiting for review, and `cost`: total US dollars, `perLiveHourUsd`, `perStudentUsd`, tokens (input, output, thinking) and the split by kind (teaching, review, speak, listen) |
 | POST | `ai-quality/{id}/review` | `{ note }`: mark a blocked reply as reviewed |
+| GET | `golden?country=&subject=&status=` | golden set: reference questions with the approved answer (`country`, `stage`, `gradeNumber`, `subject`, `lessonId`, `question`, `expectedAnswer`, `steps`, `source`, `status` Draft/Reviewed/Retired, `reviewedBy`, `reviewedAt`) |
+| POST | `golden` | add a question (starts as Draft) |
+| PUT | `golden/{id}` | edit; any change sends it back to Draft until reviewed again |
+| DELETE | `golden/{id}` | delete |
+| POST | `golden/import` | `{ items: [...] }`, up to 500 questions, all Draft; the whole import is refused if one is invalid |
+| POST | `golden/{id}/review` | a teacher approves the answer (Reviewed) |
+| GET | `golden/runs` | test runs, newest first, with the tally |
+| POST | `golden/runs` | `{ country?, subject?, includeDrafts }`: start a run over the Reviewed questions (drafts counted apart); refused when the AI is not configured |
+| GET | `golden/runs/{id}` | one run with every result: outcome Correct/Wrong/Blocked/Error, the reply, the reasons, attempts, latency |
+| POST | `golden/runs/{id}/next` | grade the next 3 questions (each goes through the live-class reply path: teaching prompt, verification gateway, review, one retry; then the expected numbers and an AI judge); returns the run, `Done` when none are left. Accuracy and «wrong answers that reached the student» count Reviewed questions only. The run's AI cost is stored on the run and left out of `ai-quality` |
 
 ## Render worker endpoints: `api/LearnRender` (header `X-Learn-Render-Secret`, no user token)
 
