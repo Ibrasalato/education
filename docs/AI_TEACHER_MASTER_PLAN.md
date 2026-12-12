@@ -69,6 +69,28 @@ Each phase ends with its tests run and the results written in the execution log 
 | 11 Controlled pilot | One grade, real students, teachers reviewing every blocked reply | Educational review sign-off |
 | 12 Production | Deploy to production after backup and sign-off | Smoke tests |
 
+### 3.1 World-class academy (requested 2026-12-12: «اعمل الكل»)
+
+The owner asked for everything that makes the academy a professional, world-class product. Most of it extends the
+phases above; the rest is new (13–18). Order of work: trust first, then learning, then growth.
+
+| Order | Phase | Deliverables | Acceptance | Needs the owner |
+|---|---|---|---|---|
+| A | 4 (rest) Golden set | Reviewed question sets per subject and stage (curriculum, answer, steps, source page); a runner that sends each through the live-class pipeline and the verification gateway; report per subject in the quality page | Runner tests; report shows accuracy per subject; no claim beyond the measured set | Teachers to review the answers |
+| B | 8 Placement and mastery | Placement test per subject; learning outcomes per lesson with prerequisites; mastery score per outcome; mastery gate before the next lesson; spaced review queue | Unit tests for scoring, gate and review intervals | — |
+| C | 8 Misconceptions | Mistake patterns per outcome recorded from answers and live classes; the live teacher gets the student's open misconceptions | Tests: a repeated mistake becomes a pattern; prompt carries it | — |
+| D | 5 (rest) Photo answers | Student photographs a handwritten solution; vision model reads it; step-by-step grading through the gateway | Tests with sample images; a wrong step is found | — |
+| E | 13 Exam preparation | Mock exams (Thanaweya Amma; Saudi Qudurat/Tahsili) from the question bank with timing; study plan to the exam date; predicted score band with its error margin | Tests for exam assembly, plan and score band | Official exam specifications to follow |
+| F | 14 Schools and teachers | Teacher assigns academy lessons/tests to a class; class results dashboard; school licence (seats, period) | Role and isolation tests | Licence prices |
+| G | 15 Engagement | Daily goal, streaks, badges; weekly parent report (in-app first, WhatsApp later) | Tests for streak and report | WhatsApp Business account |
+| H | 10 Privacy and safety | Parent consent, retention periods, delete and export of a child's data, prompt-injection set, load test | Tests; Egyptian PDPL (Law 151/2020) and Saudi PDPL checklist | Legal review |
+| I | 16 Access | Captions for the teacher's voice, dyslexia-friendly font option, low-bandwidth mode (text first, audio on demand), student mobile app | UI tests; Lighthouse on 3G profile | — |
+| J | 17 Plans and limits | Plans with monthly live-class minutes from the measured cost; usage caps; school seats | Tests for caps | Prices, payment provider |
+| K | 11 Pilot | One grade, real students, teachers reviewing every blocked reply | Educational review sign-off | A school, teachers |
+| L | 18 More curricula | IGCSE / American after the national curricula are measured | — | Curriculum licences |
+
+Nothing here is marked done before its tests run; the execution log records each step.
+
 ## 4. External dependencies (need the owner)
 
 | Need | Why | Status |
