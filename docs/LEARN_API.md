@@ -92,6 +92,19 @@ A live class is a conversation, not a recorded video. The teacher explains one s
 
 **Verification.** Every AI reply in a class passes the verification gateway before it is returned: numeric equalities are recomputed, a reply may not give away the answer of the open question, links and requests for personal details are refused, and a second AI pass reviews it against the lesson content. A failed reply is regenerated once; if it fails again, the teacher says it cannot confirm the answer and continues with the approved content. Every reply is audited in `LearnAiAudits`.
 
+**Whiteboard.** A teacher turn may carry `board[]`: what the teacher writes or draws while it says that turn, in order. Each item is `{ op, at, text?, shape?, fn?, xRange?, points? }`:
+
+| `op` | Fields | Drawn as |
+|---|---|---|
+| `write_text` | `text` (short markdown line) | a line on the board (right-aligned for Arabic) |
+| `write_math` | `text` (LaTeX without `$`) | a formula (fractions as a/b, powers as superscripts) |
+| `draw_shape` | `shape`: `box`, `underline`, `arrow`, `circle`; optional `text` label | a mark on the item written just before it |
+| `plot` | `fn` (y in x: digits, x, `+ - * / ^`, brackets), `xRange` [from, to], `points` [[x, y]] | a framed graph with its points |
+| `highlight` | `text` (something already on the board) | a yellow marker behind it |
+| `clear` | – | wipes the board |
+
+`at` is the 0-based sentence of the speech during which the item appears. The board is verified with the reply: its text goes through the math, no-answer-leak and safety checks and the independent review, and every plotted point is recomputed from `fn`. At most 12 items, and unknown items are dropped. Hints, simpler explanations, answers to questions and the right-answer explanation may draw; the wrap-up does not. The step's own reviewed board (`board` in `LearnLiveDto`) is drawn first. Migration `ClasstiLearnLiveBoard` adds `LearnLiveTurns.BoardJson`.
+
 **Limits.** 8 classes a day, 90 AI calls per class (reply + review + retry), daily voice quotas (60 000 spoken characters, 30 minutes listened).
 
 **Child safety.** Voice recordings are never stored, only the text. Transcription masks profanity. The teacher stays on the lesson's curriculum, and the guardian can read every transcript.

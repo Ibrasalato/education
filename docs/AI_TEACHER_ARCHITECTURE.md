@@ -66,10 +66,16 @@ roles, database, notifications, dashboard and parent app, and it lives in the `L
 
 - Classti already has a synced Excalidraw board (`e-learning/live-classes/whiteboard`: LiveKit data channel, pages,
   lock, and a mobile viewer through a WebView).
-- **Phase 5:** the AI teacher emits board tool calls, e.g. `write_text`, `write_math`, `draw_shape`, `plot`,
-  `highlight` and `clear`. They are verified by the gateway, timed against the speech, and turned into Excalidraw
-  elements by the client. The student draws on the same board, and a drawn or photographed answer is graded as an
-  image answer.
+- **AI board (built):** the AI reply may carry board operations (`write_text`, `write_math`, `draw_shape`, `plot`,
+  `highlight`, `clear`), each tied to a sentence of the speech (`LearnBoard.cs`). They are semantic, with no coordinates,
+  so the model cannot place things badly. The gateway checks their text with the reply and recomputes every plotted
+  point from the formula. The turn stores them (`BoardJson`).
+- The web client (`learn/live/boardLayout.ts`, pure and tested) lays them out as Excalidraw skeletons: items run down
+  the board, Arabic is right-aligned, shapes mark the item before them, and a plot gets a framed area.
+  `AiWhiteboard.tsx` draws them sentence by sentence while the voice plays, keeps the student's drawing until the step
+  changes, and sends "explain this part" with the text of the selected items.
+- **Next:** grade a drawn or photographed answer as an image answer, add tables, and show the board in the mobile app
+  (the WebView viewer).
 
 ## 6. Providers
 

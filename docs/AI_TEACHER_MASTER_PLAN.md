@@ -35,7 +35,7 @@ Architecture: [AI_TEACHER_ARCHITECTURE.md](AI_TEACHER_ARCHITECTURE.md). Endpoint
 | 1 | Study the project, reuse, keep the identity | Done | This document and the architecture doc. |
 | 3 | Real-time voice | Partial | Today: turn-based (VAD → upload → transcribe → reply → TTS), 2–5 s per turn; barge-in and hands-free work. **Missing:** streaming duplex audio, < 1 s replies, reconnect with resume. Plan: phase 3. |
 | 4 | Virtual teacher (avatar) | Not started | Phase 9. Provider-independent: the engine emits visemes and gestures, and a renderer draws them. A voice-only mode already exists. |
-| 5 | Interactive whiteboard | Partial | The Classti board exists (Excalidraw + sync). The AI board is read-only today: text, math and graphs per step. **Missing:** AI board tool calls (write, draw, highlight, clear, table, graph) into Excalidraw; student drawing and photo answers. Phase 5. |
+| 5 | Interactive whiteboard | Mostly done | Done: AI board operations (write, math, shapes, plot, highlight, clear) verified by the gateway and drawn on Excalidraw with the voice; student drawing; "explain this part". **Missing:** tables, grading a drawn or photographed answer, the board in the parent app (mobile). |
 | 6 | Curriculum engine | Partial | Hierarchy, objectives, bank, approval and import exist. **Missing:** academic year, education system, chapter / topic / skill / prerequisite levels; file uploads (PDF, Word, slides, images) with OCR and page references; a "source" record per fact. Phase 2. |
 | 7 | Pedagogical engine | Partial | Explain → check → hint → reveal → summary, mastery, spaced repetition. **Missing:** prior-knowledge review at the start, a diagnostic pre-check, worked practice ladders, an independent end-of-lesson assessment, and a mastery gate before the next lesson. Phase 8. |
 | 8 | Zero-error architecture | Partial | Layers 4 (deterministic math), 5 (no-reveal, safety), 6 (outcome stats), 7 (block + honest message), 8 (check before voice or board) and 9 (audit, review queue, regression tests) are built for live-class replies. **Missing:** RAG with page references (layers 1 and 2, needs phase 2 sources); physics units and geometry checkers; a golden dataset run. Phases 2, 4 and 10. |
@@ -89,6 +89,8 @@ Each phase ends with its tests run and the results written in the execution log 
 | 2026-12-12 | 3 (base) | Live class engine, voice in and out, guardian transcripts, parent app section | API 1,547 ✅, Flutter ✅, Playwright ✅ |
 | 2026-12-12 | 1 | Deployed to app.classti.com. Start-up failed: the database came from another copy of the code (column `AppliedAt` already there). Fixed with guarded schema steps (`IdempotentSqlServerMigrationsSqlGenerator`); redeployed, API up. | API 1,548 ✅ |
 | 2026-12-12 | 4 | Verification gateway + `LearnAiAudits` + `GET/POST api/LearnAdmin/ai-quality` | API 1,569 ✅ (academy 131) |
+| 2026-12-12 | 4 | Gateway deployed to app.classti.com (deploy run succeeded; `ai-quality` answers 401 without a token) | live check ✅ |
+| 2026-12-12 | 5 | AI whiteboard: board operations in AI replies (`write_text`, `write_math`, `draw_shape`, `plot`, `highlight`, `clear`), verified with the reply (plots recomputed point by point); `LearnLiveTurns.BoardJson`. The web class draws them on an Excalidraw board sentence by sentence with the voice; the student draws on it and selects a part to ask "explain this part"; text view for screen readers. | API 1,580 ✅ (academy 142); layout checks ✅; Playwright desktop + phone ✅ |
 
 ## 6. Known issues
 
