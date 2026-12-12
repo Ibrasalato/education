@@ -85,7 +85,7 @@ A live class is a conversation, not a recorded video. The teacher explains one s
 | POST | `live/{sessionId}/turn` | `{ text, kind? }` (`answer`, `question`, or a command: continue / repeat / simpler / skip) | `LearnLiveDto`; free text is classified (continue, repeat, simpler, skip, answer, question) |
 | POST | `live/{sessionId}/end` | – | `LearnLiveDto` with summary, understood[], review[] |
 | GET | `voice/config` | – | `{ enabled, maxRecordSeconds, voice }`; when disabled the web page uses the browser's voice |
-| POST | `voice/speak` | `{ text, dialect }` | `audio/mpeg` (Azure neural voice, cached 12 h) |
+| POST | `voice/speak` | `{ text, dialect }` | `audio/wav` (Gemini) or `audio/mpeg` (Azure), cached 12 h |
 | POST | `voice/transcribe` | `?dialect=`, raw WAV body (PCM 16-bit mono 16 kHz, ≤ 30 s, ≤ 2 MB) | `{ text }` |
 
 **Plan.** The plan is built from the lesson script (scenes become steps, quiz scenes become checks), and approved bank questions are added after every 2 teaching steps (at most 4 checks). Each check answer is saved as a practice attempt, so it counts toward mastery. Finishing the class marks the video part as complete and grants XP.
@@ -94,7 +94,7 @@ A live class is a conversation, not a recorded video. The teacher explains one s
 
 **Child safety.** Voice recordings are never stored, only the text. Transcription masks profanity. The teacher stays on the lesson's curriculum, and the guardian can read every transcript.
 
-**Config.** `Learn:Speech:Key` and `Learn:Speech:Region` (Azure Speech). Voices: `ar-EG-SalmaNeural` (Egyptian), `ar-SA-ZariyahNeural` (Saudi), `en-US-JennyNeural`. Migration `ClasstiLearnLiveClass` adds `LearnLiveSessions` and `LearnLiveTurns`.
+**Config.** No new key is needed: the voice uses the server's Gemini key (`GeminiSettings:ApiKey`). The teacher speaks with the Gemini TTS model `Learn:Speech:GeminiTtsModel` (default `gemini-3.8-flash-tts`, then `gemini-2.5-flash-preview-tts` as a fallback) and voice `Kore`, styled as a calm teacher in the class dialect. The student is heard by the Gemini text model. If `Learn:Speech:Key` and `Region` (Azure Speech) are set, Azure is used instead (`ar-EG-SalmaNeural`, `ar-SA-ZariyahNeural`, `en-US-JennyNeural`). `Learn:Speech:Provider` is `auto`, `gemini`, `azure` or `off`. Migration `ClasstiLearnLiveClass` adds `LearnLiveSessions` and `LearnLiveTurns` and runs when the API starts.
 
 Web: lesson page → «ادخل الحصة الحية» (`/learn/lessons/{id}/live`). Hands-free mode: the microphone stays open, speaking interrupts the teacher, and silence after an explanation moves the class on.
 
