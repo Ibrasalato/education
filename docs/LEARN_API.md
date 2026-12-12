@@ -153,3 +153,7 @@ The parent app (GradeX_Parent_App_AI) shows «أكاديمية كلاستي ال
   - `CLASSTI_ACADEMY_URL` is a dart-define; it defaults to `https://app.classti.com`.
   - The web callback redeems the code and lands on `/learn`.
 - **Hiding the academy:** the guardian can hide it like any other section (key `academy`).
+
+## Curriculum outlines
+
+The units and lessons of the Egyptian and Saudi subjects are kept in `curricula/*.md` and imported with `curricula/tools/import.mjs`. See `curricula/README.md`. Every outline is a draft until the content team reviews it against the official book.
