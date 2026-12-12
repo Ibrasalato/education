@@ -94,6 +94,7 @@ Each phase ends with its tests run and the results written in the execution log 
 | 2026-12-12 | 13 (cost) | Real cost per call recorded (`LearnAiUsages`, provider token counts × `Learn:Pricing`); `ai-quality` shows cost per live hour and per student. Lower thinking for the review and listening; output limits leave room for thinking. Estimate before real data: about $1.00 per student-hour (voice 47%, replies + review 33%, listening 17%), about $0.40 with shared voice caching and low thinking. | API 1,586 ✅ (academy 148) |
 | 2026-12-12 | 13 (cost) | Cost tracking merged to `main` and deployed to app.classti.com (run 48985552915 succeeded; API up, `ai-quality` answers 401 without a token). | live check ✅ |
 | 2026-12-12 | 5 | Whiteboard API merged to `main` and deployed to app.classti.com (run 48982438687 succeeded; the API is up, `ai-quality` answers 401 without a token). The web front is not deployed yet. | live check ✅ |
+| 2026-12-12 | 13 (cost) | Content dashboard page «جودة وتكلفة المعلم الذكي» (`/learn/admin/quality`): cost per class hour and per student, total, split by voice/teaching/listening/review, verification gateway figures, blocked replies to review with a note. Front branch only (commit 13630d6f); the web front is not deployed. | tsc + eslint ✅, Playwright mock desktop/phone ar/en ✅ (no page errors, review removes the item) |
 
 ## 6. Known issues
 
