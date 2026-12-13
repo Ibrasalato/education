@@ -189,6 +189,27 @@ usual exam command, so its branch, classroom and student checks apply.
 | GET | `learn-bank/questions?materialId=&lessonId=` | the approved questions as the exam will hold them: `id`, `lessonId`, `lessonTitle`, `type` MCQ/TrueFalse/Essay, `text`, `options`, `correctAnswer` (true/false as `True`/`False`), `difficulty` Easy/Medium/Hard, `explanation`; up to 500, incomplete questions left out |
 | POST | `from-learn` | `{ schoolBrancheId, titleAr, titleEn?, materialId, gradeId, questionIds \| lessonIds, maxQuestions?, includeOpen, pointsPerQuestion (1-100), passingPercent? (default 50), startDate, endDate?, durationMinutes?, resultVisibility, studentSelect, classroomIds, studentIds }`. With `questionIds` the exact questions are used in that order (all from the subject's lessons, at most 100); otherwise questions are taken from the lessons in turn. Returns `{ examId, questions, autoMarked, open, totalPoints }` |
 
+## Classti Academy plans and subscriptions (payment recorded by hand)
+
+Limits apply only to students of the school flagged `IsClasstiAcademy`, and only once at least one active plan exists.
+An academy student without an active subscription gets the default plan of their country (or the all-countries
+default); with no default plan, the tutor and live class answer 400 «اشترك في باقة». Effective limit = min(plan, server cap);
+an empty plan limit means the server cap.
+
+| Method | Route | Caller | Notes |
+|---|---|---|---|
+| GET | `api/ClasstiAcademy/plans?country=EG` | anyone | active plans: name, description, price, currency, limits, features (one per line) |
+| GET | `api/Learn/plan` | the student | `{academy, kind: Subscribed/Default/None, planName, endsAt, tutorMessagesPerDay, tutorUsedToday, liveClassesPerDay, liveUsedToday, humanClassesPerMonth}`; `academy=false` for school students |
+| GET | `api/LearnChildren/{studentId}/plan` | guardian (own child) | `{eligible, current, pending, defaultPlan, plans}` |
+| POST | `api/LearnChildren/{studentId}/plan` | guardian | `{planId, months 1–12}` → PendingPayment (replaces an earlier waiting request); a free plan is Active at once |
+| GET/POST | `api/LearnAdmin/plans` | SuperAdmin | list with subscriber and request counts / create; unique code, one default per country |
+| PUT | `api/LearnAdmin/plans/{id}` | SuperAdmin | update |
+| GET | `api/LearnAdmin/subscriptions?status=PendingPayment\|Active\|Expired\|Cancelled&studentId=` | SuperAdmin | up to 500, newest first |
+| POST | `api/LearnAdmin/subscriptions` | SuperAdmin | `{studentId, planId, months, activate, note, paymentReference}`, academy students only |
+| POST | `api/LearnAdmin/subscriptions/{id}/activate` | SuperAdmin | `{months?, paymentReference?, note?}`; starts now, or when the current active subscription ends |
+| POST | `api/LearnAdmin/subscriptions/{id}/cancel` | SuperAdmin | `{note?}` |
+| GET | `api/LearnAdmin/classti-academy/students?search=` | SuperAdmin | up to 50 academy students, with `hasActiveSubscription` |
+
 ## Render worker endpoints: `api/LearnRender` (header `X-Learn-Render-Secret`, no user token)
 
 | Method | Path | Purpose |
