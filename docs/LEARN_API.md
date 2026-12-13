@@ -169,6 +169,13 @@ student (count only). Web: parent portal → «تقرير الأكاديمية»
 | GET | `api/ClasstiAcademy` | anyone | public view of the academy: names and the branches whose admissions page is open (`admissionsSlug` → `/apply/{slug}`); no ids |
 | GET | `api/Learn/today` | Student | `{ hasClass, hidden, date, periods }`: today's periods of the student's classroom from the school timetable (`start`/`end` HH:mm local, `isNow`, `isOver`, subject, teacher) and, for a subject linked to a track, the lesson to study now (`trackId`, `lessonId`, `lessonTitle`, `reason`). `hidden` when the school hides the schedule section |
 
+## The AI teacher in the school: `api/LearnStudents` (callers: school staff and teachers of the student's branch)
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `{studentId}/report` | the student's report, same shape as the guardian report (`api/LearnChildren/{id}/report`) but without guardian tips; live classes as summaries, no transcript. Other branches: 403 |
+| GET | `classroom/{classroomId}?days=14` | the classroom (7 to 90 days): `students`, `withAccount`, `started`, `activeInPeriod`, `averageMastery`, `accuracy`, `liveClasses`; `rows` per student (account, started, lessons started/completed, mastery, answers and accuracy in the period, live classes, weak lessons, last active), started with the lowest mastery first; `hardestLessons` practised by 2+ students, lowest average mastery first (up to 8). Counts only, no conversations |
+
 ## Online exams from the curriculum bank: `api/AIExam` (caller: school staff)
 
 The school's online exams (`AIExam`) take approved questions from the AI-teacher bank of the subject's linked
