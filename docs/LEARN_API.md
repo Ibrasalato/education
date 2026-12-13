@@ -193,6 +193,32 @@ class on a locked lesson answers 400.
 
 The guardian and school reports carry `skills` (the 8 weakest) and a guardian tip about the repeated mistake.
 
+## Badges and the weekly summary (caller: the student; guardians get it in their report)
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `api/Learn/badges` | 13 badges computed from what the learner did: `{code, title, description, earned, earnedAt?, progress, target}` |
+
+The guardian report (`api/LearnChildren/{id}/report`) also carries `thisWeek` and `lastWeek` (`{activeDays, lessonsCompleted, answers, correct, liveClasses}`) and `badges`. A background job ("Learn-Weekly-Guardian-Summary", Fridays 14:00 UTC) sends each guardian of a child active in the last 15 days one in-app notification per child per week (source `90`, correlation `learn-week-{studentId:N}-{week}`). It skips guardians who opted out of digests and schools where the academy is hidden.
+
+## Photo answers (caller: the student)
+
+| Method | Path | Purpose |
+|---|---|---|
+| POST | `api/Learn/photo-check` | `{lessonId, questionId? , problem?, imageBase64, mimeType}` (JPEG/PNG/WebP, 4 MB at most) → `{verdict: correct\|partly\|wrong\|unreadable, steps: [{text, ok, note}], firstWrongStep, finalAnswer, finalAnswerCorrect, checkedBy: key\|ai, feedback, nextStep, remainingToday}` |
+
+With a `questionId` that has an answer key, the final answer is graded by the key, not by the model. Steps the model marks right are re-checked for wrong equalities. The photo is not stored. One tutor message is counted, mastery does not change, and the cost is recorded as kind `photo`.
+
+## Exam preparation (caller: the student)
+
+| Method | Path | Purpose |
+|---|---|---|
+| POST | `api/Learn/tracks/{id}/mock-exam` | optional `{questions: 10–60, minutes: 5–180}` → `{examId, startedAt, dueAt, durationMinutes, resumed, questions}` (no answers). Questions are spread over the published lessons. An unfinished exam is returned again (`resumed: true`) |
+| POST | `api/Learn/mock-exams/{id}/submit` | `{answers: [{questionId, answer}]}` → `{total, answered, correct, scorePercent, late, minutesUsed, lessons: [{lessonId, title, correct, total}], review: [{stem, answer, correctAnswer, explanation}]}`. After `dueAt` + 2 minutes it is marked late. Mastery does not change |
+| GET | `api/Learn/tracks/{id}/exam-prep?examDate=yyyy-MM-dd` | `{publishedLessons, questionsAvailable, lessonsDone, exams (last 10), band?, examDate, daysLeft, plan: [{date, items: [{kind: lesson\|review\|mock, lessonId?, title?}]}], tight}` |
+
+`band` = `{predicted, low, high, answers, coverage}`: from the last 3 handed-in mock exams (plus the last 30 days of practice when they hold under 10 answers); a 95% interval, at least ±5; null under 10 answers. It is an estimate, not a promise. Official exam formats (Thanaweya Amma, Qudurat, Tahsili) are not modelled yet.
+
 ## Online exams from the curriculum bank: `api/AIExam` (caller: school staff)
 
 The school's online exams (`AIExam`) take approved questions from the AI-teacher bank of the subject's linked
