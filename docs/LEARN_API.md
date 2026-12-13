@@ -175,6 +175,23 @@ student (count only). Web: parent portal → «تقرير الأكاديمية»
 |---|---|---|
 | GET | `{studentId}/report` | the student's report, same shape as the guardian report (`api/LearnChildren/{id}/report`) but without guardian tips; live classes as summaries, no transcript. Other branches: 403 |
 | GET | `classroom/{classroomId}?days=14` | the classroom (7 to 90 days): `students`, `withAccount`, `started`, `activeInPeriod`, `averageMastery`, `accuracy`, `liveClasses`; `rows` per student (account, started, lessons started/completed, mastery, answers and accuracy in the period, live classes, weak lessons, last active), started with the lowest mastery first; `hardestLessons` practised by 2+ students, lowest average mastery first (up to 8). Counts only, no conversations |
+| GET | `school?days=30&branchId=` | the whole branch by subject (7 to 90 days; `branchId` for SuperAdmin only): `students`, `withAccount`, `started`; per subject (`subjects[]`): `students`, `activeInPeriod`, `averageMastery`, `accuracy`, `lessonsCompleted`, `struggling` (mastery under 60), `classrooms[]` (students and mastery in the subject), `skills[]` with repeated mistakes (students, misconceptions, mastery). Counts only |
+
+## Skills, placement and the mastery gate (caller: the student)
+
+A skill is the question's `SkillTag`. Skill mastery comes from the student's attempts. A skill is a repeated mistake
+(misconception) when 2 or more of its last 5 answers are wrong, unless the last 2 are right. The live teacher
+receives the student's misconceptions in the lesson. A track may set `masteryGatePercent` (1–100): a lesson is
+locked until the lesson before it reaches that mastery (`locked`, `lockedBy` in the track's lesson list), and a live
+class on a locked lesson answers 400.
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `api/Learn/skills?trackId=` | `{skill, lessonTitle, answers, correct, mastery, misconception}` per skill, weakest first |
+| GET | `api/Learn/tracks/{id}/placement` | up to 2 auto-graded questions per published lesson, 30 at most, without answers |
+| POST | `api/Learn/tracks/{id}/placement` | `{answers: [{questionId, answer}]}` → per lesson right/total and `placed`. A lesson answered fully right becomes Completed (mastery ≥ 60) and enters review; lessons already started are not changed |
+
+The guardian and school reports carry `skills` (the 8 weakest) and a guardian tip about the repeated mistake.
 
 ## Online exams from the curriculum bank: `api/AIExam` (caller: school staff)
 
