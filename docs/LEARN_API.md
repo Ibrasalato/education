@@ -158,6 +158,30 @@ student (count only). Web: parent portal → «تقرير الأكاديمية»
 | GET | `golden/runs/{id}` | one run with every result: outcome Correct/Wrong/Blocked/Error, the reply, the reasons, attempts, latency |
 | POST | `golden/runs/{id}/next` | grade the next 3 questions (each goes through the live-class reply path: teaching prompt, verification gateway, review, one retry; then the expected numbers and an AI judge); returns the run, `Done` when none are left. Accuracy and «wrong answers that reached the student» count Reviewed questions only. The run's AI cost is stored on the run and left out of `ai-quality` |
 
+| GET | `classti-academy` | the school flagged as «أكاديمية كلاستي» (null when none): `schoolId`, names, branches with country, city, admissions slug and whether admissions are open |
+| PUT | `classti-academy` | `{ schoolId }`: flag that school (only one at a time; trial schools refused); `null` clears it |
+| GET | `classti-academy/subjects` | the academy branches' subjects (`Material`) plus shared ones, to link a track (`materialId`) |
+
+## The Classti academy: public and student endpoints
+
+| Method | Path | Caller | Purpose |
+|---|---|---|---|
+| GET | `api/ClasstiAcademy` | anyone | public view of the academy: names and the branches whose admissions page is open (`admissionsSlug` → `/apply/{slug}`); no ids |
+| GET | `api/Learn/today` | Student | `{ hasClass, hidden, date, periods }`: today's periods of the student's classroom from the school timetable (`start`/`end` HH:mm local, `isNow`, `isOver`, subject, teacher) and, for a subject linked to a track, the lesson to study now (`trackId`, `lessonId`, `lessonTitle`, `reason`). `hidden` when the school hides the schedule section |
+
+## Online exams from the curriculum bank: `api/AIExam` (caller: school staff)
+
+The school's online exams (`AIExam`) take approved questions from the AI-teacher bank of the subject's linked
+tracks. Multiple choice and true/false are marked on submit; numeric and short answers become open questions
+the teacher marks. Results reach the gradebook like any exam. The exam is created as a **Draft** through the
+usual exam command, so its branch, classroom and student checks apply.
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `learn-bank?materialId=` | lessons of the published tracks linked to the subject, with the count of approved questions marked automatically (`autoMarked`) and by the teacher (`open`) |
+| GET | `learn-bank/questions?materialId=&lessonId=` | the approved questions as the exam will hold them: `id`, `lessonId`, `lessonTitle`, `type` MCQ/TrueFalse/Essay, `text`, `options`, `correctAnswer` (true/false as `True`/`False`), `difficulty` Easy/Medium/Hard, `explanation`; up to 500, incomplete questions left out |
+| POST | `from-learn` | `{ schoolBrancheId, titleAr, titleEn?, materialId, gradeId, questionIds \| lessonIds, maxQuestions?, includeOpen, pointsPerQuestion (1-100), passingPercent? (default 50), startDate, endDate?, durationMinutes?, resultVisibility, studentSelect, classroomIds, studentIds }`. With `questionIds` the exact questions are used in that order (all from the subject's lessons, at most 100); otherwise questions are taken from the lessons in turn. Returns `{ examId, questions, autoMarked, open, totalPoints }` |
+
 ## Render worker endpoints: `api/LearnRender` (header `X-Learn-Render-Secret`, no user token)
 
 | Method | Path | Purpose |
