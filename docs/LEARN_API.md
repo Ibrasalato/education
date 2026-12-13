@@ -219,6 +219,28 @@ With a `questionId` that has an answer key, the final answer is graded by the ke
 
 `band` = `{predicted, low, high, answers, coverage}`: from the last 3 handed-in mock exams (plus the last 30 days of practice when they hold under 10 answers); a 95% interval, at least ±5; null under 10 answers. It is an estimate, not a promise. Official exam formats (Thanaweya Amma, Qudurat, Tahsili) are not modelled yet.
 
+## Class assignments (callers: school staff and teachers of the classroom's branch; students for their own)
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `api/LearnStudents/assignable-tracks` | published subjects with their published lessons |
+| GET | `api/LearnStudents/classroom/{id}/assignments` | the class's assignments with `students`, `started`, `done` |
+| POST | `api/LearnStudents/classroom/{id}/assignments` | `{trackId, kind: lessons\|mock, lessonIds (1–30, kind lessons), title?, note?, dueDate?, targetPercent? (1–100, default 60)}` |
+| GET | `api/LearnStudents/assignments/{id}` | one row per student: `status` (not_started \| started \| done), `lessonsDone`, `percent`, `lessonMastery`, `lastActivityAt` |
+| DELETE | `api/LearnStudents/assignments/{id}` | withdraw |
+| GET | `api/Learn/assignments` | the student's class assignments (last 60 days) with their own `status`, `percent`, `overdue`, `nextLessonId` |
+
+Lessons count as done at `targetPercent` mastery; a mock exam counts when one handed in after the assignment scores `targetPercent` or more. Students whose academy is hidden see none.
+
+## The child's data (caller: the guardian, own children only)
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `api/LearnChildren/{id}/data-export` | everything the academy keeps: profile, lessons, answers, tutor messages, live classes with turns, mock exams, plans, the student's words kept by quality checks |
+| POST | `api/LearnChildren/{id}/data-delete` | `{confirm: true}` → counts erased. The school record and plans stay; quality and cost rows keep no words and no identity |
+
+Retention (daily job "Learn-Privacy-Retention"): tutor messages and live-class turns older than `Learn:ConversationRetentionDays` (365) are removed; the student's words in quality records older than `Learn:AuditTextRetentionDays` (180) are cleared. `0` keeps them. The periods need a legal review.
+
 ## Online exams from the curriculum bank: `api/AIExam` (caller: school staff)
 
 The school's online exams (`AIExam`) take approved questions from the AI-teacher bank of the subject's linked
