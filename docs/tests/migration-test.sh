@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Migration test of the academy (minutes bank + LearnStartJourney) on a throwaway local SQL Server.
+# Migration test of the academy (minutes bank, LearnStartJourney, LearnMinutesLedger) on a throwaway local SQL Server.
 # Never point it at production or demo.classti.com. Run from the folder holding classti-api and education.
 # Needs Docker and the .NET SDK with dotnet-ef. The sa password is generated for this run only.
 set -euo pipefail
@@ -21,4 +21,6 @@ $EF;              S < ../education/docs/tests/migration-snapshot.sql > /tmp/afte
 $EF;              echo "re-run: no-op"
 $EF $PREV;        S < ../education/docs/tests/migration-snapshot.sql > /tmp/rolled.txt;  diff /tmp/before.txt /tmp/rolled.txt && echo "rollback: data unchanged"
 $EF;              S < ../education/docs/tests/migration-snapshot.sql > /tmp/again.txt;   diff /tmp/before.txt /tmp/again.txt && echo "upgrade again: data unchanged"
-S -Q "SET NOCOUNT ON; select Kind, ValidDays, LiveMinutes from LearnPlans; select IsTrial, PackSubscriptionId from LearnLiveSessions; select FreeClassUsedAt from LearnLearnerProfiles"
+S < ../education/docs/tests/migration-constraints.sql | tee /tmp/constraints.txt   # what the database itself refuses
+! grep -q ALLOWED /tmp/constraints.txt && echo "constraints: all refused"
+S -Q "SET NOCOUNT ON; select Kind, ValidDays, LiveMinutes from LearnPlans; select IsTrial, PackSubscriptionId, Metered, BilledSeconds, Status from LearnLiveSessions; select count(*) from LearnMinuteBalances; select FreeClassUsedAt from LearnLearnerProfiles"
