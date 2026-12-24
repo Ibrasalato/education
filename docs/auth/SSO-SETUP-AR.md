@@ -18,7 +18,7 @@
    - **Data access:** كفاية الصلاحيات الأساسية `openid` و`email` و`profile`.
 3. من **Clients** اضغط **Create client**، واختار النوع **Web application**:
    - **Authorized JavaScript origins:** حط عناوين الموقع اللي هيظهر فيها الزرار:
-     - `https://app.classti.com`
+     - `https://school.classti.com`
      - `https://demo.classti.com`
      - أي دومين مدرسة خاص لو هيظهر عليه الزرار
      - `http://localhost:5173` للتجربة على الجهاز (اختياري)
@@ -41,7 +41,7 @@
    - اضغط Register وانسخ **Application (client) ID**. ده هو `Sso:Microsoft:ClientId`.
 2. من **Authentication** اضغط **Add a platform**، واختار **Web**:
    - **Redirect URIs:**
-     - `https://app.classti.com/auth/sso-callback`
+     - `https://school.classti.com/auth/sso-callback`
      - `https://demo.classti.com/auth/sso-callback`
      - `http://localhost:5173/auth/sso-callback` (اختياري)
    - علّم على **ID tokens (used for implicit and hybrid flows)** واحفظ.
